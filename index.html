@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blake Mouton Grid Dynamic Lab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FFE600',
+            'primary-light': '#FFF56D',
+            'primary-dark': '#FEEB00',
+            accent: {
+              blue: '#0094FF',
+              purple: '#7E2EEF',
+              pink: '#FF2D7A',
+              green: '#8DDE00'
+            }
+          },
+          fontFamily: {
+            'montserrat': ['Montserrat', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Montserrat', sans-serif; }
+    .gradient-yellow { background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%); }
+    .grid-cell { 
+      width: 100%; 
+      height: 100%; 
+      border: 1px solid rgba(0,0,0,0.1);
+      transition: background-color 0.2s;
+    }
+    .grid-cell:hover { background-color: rgba(255, 230, 0, 0.1); }
+    .marker {
+      transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .pulse-animation {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-white overflow-auto">
+  <div id="app" class="min-h-full w-full"><!-- Welcome Screen -->
+   <div id="welcome-screen" class="min-h-full flex flex-col items-center justify-center p-6">
+    <div class="max-w-2xl w-full text-center">
+     <div class="inline-block gradient-yellow px-4 py-2 rounded-full mb-6"><span class="text-black font-bold text-sm tracking-wide">LEADERSHIP SIMULATION</span>
+     </div>
+     <h1 id="main-title" class="text-4xl md:text-5xl font-extrabold text-black mb-4 leading-tight">Blake Mouton Grid<br><span class="text-primary">Dynamic Lab</span></h1>
+     <p class="text-gray-600 text-lg mb-8 max-w-lg mx-auto">Discover your leadership style through real restaurant management scenarios. Every decision shapes your path.</p>
+     <div class="bg-white rounded-2xl card-shadow p-6 mb-8">
+      <div class="flex items-center justify-center gap-3 mb-4"><i data-lucide="utensils" class="w-6 h-6 text-black"></i> <span id="restaurant-label" class="font-bold text-black text-xl">Sanchez Family Restaurant</span>
+      </div>
+      <p class="text-gray-500 text-sm">You're managing the dinner rush. Your choices will reveal your leadership DNA.</p>
+     </div><button onclick="startSimulation()" class="gradient-yellow text-black font-bold px-8 py-4 rounded-full text-lg hover:scale-105 transition-transform inline-flex items-center gap-2"> Begin Your Shift <i data-lucide="arrow-right" class="w-5 h-5"></i> </button>
+    </div>
+   </div><!-- Main Simulation Screen -->
+   <div id="simulation-screen" class="hidden min-h-full p-4 md:p-6">
+    <div class="max-w-7xl mx-auto"><!-- Header -->
+     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+       <h2 class="text-2xl font-extrabold text-black">Leadership Dashboard</h2>
+       <p class="text-gray-500 text-sm">Scenario <span id="scenario-num">1</span> of 5</p>
+      </div>
+      <div class="flex items-center gap-2 gradient-yellow px-4 py-2 rounded-full"><i data-lucide="clock" class="w-4 h-4 text-black"></i> <span class="font-bold text-black text-sm">Dinner Rush Active</span>
+      </div>
+     </div>
+     <div class="grid lg:grid-cols-2 gap-6"><!-- Left Column - Grid & Metrics -->
+      <div class="space-y-6"><!-- Blake Mouton Grid -->
+       <div class="bg-white rounded-2xl card-shadow p-6">
+        <h3 class="font-bold text-black mb-4 flex items-center gap-2"><i data-lucide="grid-3x3" class="w-5 h-5"></i> Leadership Style Grid</h3>
+        <div class="relative"><!-- Y-Axis Label -->
+         <div class="absolute -left-2 top-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap"><span class="text-xs font-semibold text-gray-600">Concern for People →</span>
+         </div><!-- Grid Container -->
+         <div class="ml-6 mr-2"><!-- Style Labels -->
+          <div class="grid grid-cols-3 text-xs text-center mb-2 gap-1"><span class="text-accent-blue font-semibold">Country Club (1,9)</span> <span class="text-gray-400">—</span> <span class="text-accent-green font-semibold">Team (9,9)</span>
+          </div><!-- The 9x9 Grid -->
+          <div id="grid-container" class="relative aspect-square bg-gray-50 rounded-lg overflow-hidden border-2 border-gray-200">
+           <div class="grid grid-cols-9 grid-rows-9 h-full w-full"><!-- Grid cells generated by JS -->
+           </div><!-- Marker -->
+           <div id="marker" class="marker absolute w-6 h-6 bg-black rounded-full border-4 border-primary z-10 flex items-center justify-center" style="left: calc(50% - 12px); top: calc(50% - 12px);">
+            <div class="w-2 h-2 bg-primary rounded-full"></div>
+           </div><!-- Quadrant Labels Inside Grid -->
+           <div class="absolute top-2 left-2 text-xs font-medium text-accent-blue opacity-60">
+            1,9
+           </div>
+           <div class="absolute top-2 right-2 text-xs font-medium text-accent-green opacity-60">
+            9,9
+           </div>
+           <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-400 opacity-60">
+            1,1
+           </div>
+           <div class="absolute bottom-2 right-2 text-xs font-medium text-accent-pink opacity-60">
+            9,1
+           </div>
+           <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-xs font-medium text-accent-purple opacity-60">
+            5,5
+           </div>
+          </div><!-- Bottom Labels -->
+          <div class="grid grid-cols-3 text-xs text-center mt-2 gap-1"><span class="text-gray-400 font-semibold">Impoverished (1,1)</span> <span class="text-accent-purple font-semibold">Middle Road (5,5)</span> <span class="text-accent-pink font-semibold">Authority (9,1)</span>
+          </div><!-- X-Axis Label -->
+          <div class="text-center mt-3"><span class="text-xs font-semibold text-gray-600">Concern for Production →</span>
+          </div>
+         </div>
+        </div><!-- Current Position -->
+        <div class="mt-4 flex items-center justify-center gap-4">
+         <div class="bg-gray-100 px-4 py-2 rounded-lg"><span class="text-xs text-gray-500">Current Position</span>
+          <p class="font-bold text-black">(<span id="pos-x">5</span>, <span id="pos-y">5</span>)</p>
+         </div>
+         <div class="bg-primary/20 px-4 py-2 rounded-lg"><span class="text-xs text-gray-500">Style</span>
+          <p id="current-style" class="font-bold text-black">Middle-of-the-Road</p>
+         </div>
+        </div>
+       </div><!-- Metrics -->
+       <div class="grid grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl card-shadow p-5">
+         <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-accent-green/20 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4 text-accent-green"></i>
+          </div><span class="font-semibold text-gray-700 text-sm">Profitability</span>
+         </div>
+         <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+          <div id="profit-bar" class="h-full bg-accent-green transition-all duration-500" style="width: 60%"></div>
+         </div>
+         <p class="text-right mt-2 font-bold text-black"><span id="profit-value">60</span>%</p>
+        </div>
+        <div class="bg-white rounded-2xl card-shadow p-5">
+         <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-accent-pink/20 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4 text-accent-pink"></i>
+          </div><span class="font-semibold text-gray-700 text-sm">Staff Retention</span>
+         </div>
+         <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+          <div id="retention-bar" class="h-full bg-accent-pink transition-all duration-500" style="width: 60%"></div>
+         </div>
+         <p class="text-right mt-2 font-bold text-black"><span id="retention-value">60</span>%</p>
+        </div>
+       </div>
+      </div><!-- Right Column - Scenario -->
+      <div class="space-y-6">
+       <div class="bg-white rounded-2xl card-shadow p-6">
+        <div class="flex items-center gap-2 mb-4">
+         <div class="w-10 h-10 gradient-yellow rounded-lg flex items-center justify-center"><i data-lucide="alert-circle" class="w-5 h-5 text-black"></i>
+         </div>
+         <div><span class="text-xs text-gray-500 uppercase tracking-wide">Current Event</span>
+          <h3 id="scenario-title" class="font-bold text-black text-lg">Staff Feedback Session</h3>
+         </div>
+        </div>
+        <p id="scenario-description" class="text-gray-600 mb-6 leading-relaxed">The kitchen staff wants to share ideas about improving workflow. Maria has been asking for a "Circle Time" meeting. The dinner rush starts in 2 hours.</p>
+        <div class="space-y-3"><button id="choice-a" onclick="makeChoice('A')" class="w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-primary hover:bg-primary/5 transition-all group">
+          <div class="flex items-start gap-3">
+           <div class="w-8 h-8 rounded-lg bg-accent-blue/20 flex items-center justify-center flex-shrink-0 group-hover:bg-accent-blue/30"><span class="font-bold text-accent-blue">A</span>
+           </div>
+           <div>
+            <p id="choice-a-text" class="font-semibold text-black">Hold "Circle Time" for suggestions</p>
+            <p id="choice-a-desc" class="text-sm text-gray-500 mt-1">Julio's approach: Listen to everyone's ideas before the rush</p>
+           </div>
+          </div></button> <button id="choice-b" onclick="makeChoice('B')" class="w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-primary hover:bg-primary/5 transition-all group">
+          <div class="flex items-start gap-3">
+           <div class="w-8 h-8 rounded-lg bg-accent-pink/20 flex items-center justify-center flex-shrink-0 group-hover:bg-accent-pink/30"><span class="font-bold text-accent-pink">B</span>
+           </div>
+           <div>
+            <p id="choice-b-text" class="font-semibold text-black">Stay in kitchen and direct operations</p>
+            <p id="choice-b-desc" class="text-sm text-gray-500 mt-1">Michael's approach: Focus on prep, meetings can wait</p>
+           </div>
+          </div></button>
+        </div>
+       </div><!-- Decision History -->
+       <div class="bg-gray-50 rounded-2xl p-5">
+        <h4 class="font-bold text-black mb-3 flex items-center gap-2"><i data-lucide="history" class="w-4 h-4"></i> Decision Trail</h4>
+        <div id="history" class="space-y-2 text-sm">
+         <p class="text-gray-400 italic">Your choices will appear here...</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Results Screen -->
+   <div id="results-screen" class="hidden min-h-full p-4 md:p-6">
+    <div class="max-w-3xl mx-auto">
+     <div class="text-center mb-8">
+      <div class="inline-block gradient-yellow px-4 py-2 rounded-full mb-4"><span class="text-black font-bold text-sm">SHIFT COMPLETE</span>
+      </div>
+      <h2 class="text-3xl md:text-4xl font-extrabold text-black mb-2">Your Leadership Profile</h2>
+      <p class="text-gray-500">Based on your decisions at Sanchez Family Restaurant</p>
+     </div>
+     <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
+      <div class="flex flex-col md:flex-row items-center gap-6 mb-8">
+       <div id="result-icon" class="w-24 h-24 rounded-2xl gradient-yellow flex items-center justify-center"><i data-lucide="trophy" class="w-12 h-12 text-black"></i>
+       </div>
+       <div class="text-center md:text-left">
+        <p class="text-sm text-gray-500 uppercase tracking-wide">Your Leadership Style</p>
+        <h3 id="result-style" class="text-3xl font-extrabold text-black">Team Manager</h3>
+        <p class="text-lg text-primary font-semibold">Position: (<span id="final-x">9</span>, <span id="final-y">9</span>)</p>
+       </div>
+      </div>
+      <div class="bg-gray-50 rounded-xl p-6 mb-6">
+       <h4 class="font-bold text-black mb-3">Behavioral Balance Analysis</h4>
+       <p id="result-description" class="text-gray-600 leading-relaxed">You demonstrate a strong balance between achieving results and supporting your team...</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-6">
+       <div class="bg-accent-green/10 rounded-xl p-4 text-center">
+        <p class="text-sm text-gray-600">Final Profitability</p>
+        <p class="text-2xl font-extrabold text-accent-green"><span id="final-profit">85</span>%</p>
+       </div>
+       <div class="bg-accent-blue/10 rounded-xl p-4 text-center">
+        <p class="text-sm text-gray-600">Staff Retention</p>
+        <p class="text-2xl font-extrabold text-accent-blue"><span id="final-retention">90</span>%</p>
+       </div>
+      </div>
+     </div><!-- Reflective Prompt -->
+     <div class="bg-black rounded-2xl p-6 text-white mb-6">
+      <div class="flex items-start gap-4">
+       <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center flex-shrink-0"><i data-lucide="lightbulb" class="w-5 h-5 text-black"></i>
+       </div>
+       <div>
+        <h4 class="font-bold text-primary mb-2">Reflective Prompt</h4>
+        <p class="text-gray-300 mb-4">Think about your actual workplace: What is one specific action you could take this week to move closer to a (9,9) Team Management style?</p><textarea id="reflection-input" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-3 text-white placeholder-gray-500 text-sm" rows="3" placeholder="Write your reflection here..."></textarea>
+       </div>
+      </div>
+     </div>
+     <div class="flex flex-col sm:flex-row gap-4 justify-center"><button onclick="restartSimulation()" class="gradient-yellow text-black font-bold px-6 py-3 rounded-full hover:scale-105 transition-transform inline-flex items-center justify-center gap-2"> <i data-lucide="refresh-cw" class="w-5 h-5"></i> Try Different Choices </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      app_title: 'Blake Mouton Grid Dynamic Lab',
+      restaurant_name: 'Sanchez Family Restaurant',
+      primary_color: '#FFE600',
+      secondary_color: '#000000',
+      accent_color: '#0094FF',
+      text_color: '#1f2937',
+      background_color: '#FFFFFF'
+    };
+
+    let config = { ...defaultConfig };
+
+    // State
+    let currentScenario = 0;
+    let position = { x: 5, y: 5 };
+    let profit = 60;
+    let retention = 60;
+    let history = [];
+
+    // Scenarios
+    const scenarios = [
+      {
+        title: "Staff Feedback Session",
+        description: "The kitchen staff wants to share ideas about improving workflow. Maria has been asking for a 'Circle Time' meeting. The dinner rush starts in 2 hours.",
+        choiceA: {
+          text: "Hold 'Circle Time' for suggestions",
+          desc: "Julio's approach: Listen to everyone's ideas before the rush",
+          move: { x: -2, y: 2 },
+          profitDelta: -5,
+          retentionDelta: 15
+        },
+        choiceB: {
+          text: "Stay in kitchen and direct operations",
+          desc: "Michael's approach: Focus on prep, meetings can wait",
+          move: { x: 2, y: -2 },
+          profitDelta: 10,
+          retentionDelta: -10
+        }
+      },
+      {
+        title: "Goal Setting for Tonight",
+        description: "You need to set targets for the dinner service. The team is waiting for direction on how to approach the busy night ahead.",
+        choiceA: {
+          text: "Build 'common stake' through team commitment",
+          desc: "Involve everyone in setting ambitious but achievable goals together",
+          move: { x: 2, y: 2 },
+          profitDelta: 10,
+          retentionDelta: 10
+        },
+        choiceB: {
+          text: "Focus purely on 'getting it done on time'",
+          desc: "Set clear targets and expect compliance - efficiency is key",
+          move: { x: 2, y: -3 },
+          profitDelta: 15,
+          retentionDelta: -15
+        }
+      },
+      {
+        title: "Conflict Between Staff",
+        description: "Two servers are arguing about table sections. It's getting heated and other staff are noticing. Service starts in 30 minutes.",
+        choiceA: {
+          text: "Mediate and find a fair compromise",
+          desc: "Take time to understand both sides and reach agreement",
+          move: { x: -1, y: 3 },
+          profitDelta: -5,
+          retentionDelta: 12
+        },
+        choiceB: {
+          text: "Make a quick executive decision",
+          desc: "Assign sections yourself and tell them to get back to work",
+          move: { x: 3, y: -2 },
+          profitDelta: 8,
+          retentionDelta: -8
+        }
+      },
+      {
+        title: "Unexpected Rush Hour",
+        description: "A large party arrives unannounced. The kitchen is already at capacity. Your team looks to you for direction.",
+        choiceA: {
+          text: "Rally the team with encouragement",
+          desc: "Boost morale, offer to help where needed, trust their abilities",
+          move: { x: 1, y: 2 },
+          profitDelta: 5,
+          retentionDelta: 10
+        },
+        choiceB: {
+          text: "Take command and delegate strictly",
+          desc: "Issue specific orders, monitor closely, demand excellence",
+          move: { x: 3, y: -1 },
+          profitDelta: 12,
+          retentionDelta: -5
+        }
+      },
+      {
+        title: "End of Shift Debrief",
+        description: "The rush is over. Some things went well, others didn't. How do you close out the evening with your team?",
+        choiceA: {
+          text: "Celebrate wins and discuss improvements together",
+          desc: "Create a safe space for honest feedback and shared learning",
+          move: { x: 1, y: 3 },
+          profitDelta: 0,
+          retentionDelta: 15
+        },
+        choiceB: {
+          text: "Review metrics and address performance gaps",
+          desc: "Focus on numbers, identify who needs to improve",
+          move: { x: 2, y: -3 },
+          profitDelta: 8,
+          retentionDelta: -12
+        }
+      }
+    ];
+
+    // Style definitions
+    const styles = {
+      'Team Manager': { minX: 7, maxX: 9, minY: 7, maxY: 9, color: '#8DDE00' },
+      'Country Club': { minX: 1, maxX: 3, minY: 7, maxY: 9, color: '#0094FF' },
+      'Authority-Compliance': { minX: 7, maxX: 9, minY: 1, maxY: 3, color: '#FF2D7A' },
+      'Impoverished': { minX: 1, maxX: 3, minY: 1, maxY: 3, color: '#9CA3AF' },
+      'Middle-of-the-Road': { minX: 4, maxX: 6, minY: 4, maxY: 6, color: '#7E2EEF' }
+    };
+
+    const styleDescriptions = {
+      'Team Manager': "You demonstrate exceptional balance between achieving results and developing your team. Your approach fosters commitment, trust, and high performance. You believe that involving people in decisions leads to better outcomes and stronger buy-in.",
+      'Country Club': "You prioritize harmony and positive relationships above task completion. While your team loves working with you, there may be opportunities to push for higher performance without sacrificing the supportive atmosphere you've built.",
+      'Authority-Compliance': "You're highly focused on efficiency and getting results. While this drives short-term performance, consider how building stronger relationships could sustain success and reduce the turnover that often follows this approach.",
+      'Impoverished': "Your approach may be leaving potential untapped. Consider how investing more energy in both people and production could transform your leadership impact and create more meaningful outcomes for everyone.",
+      'Middle-of-the-Road': "You seek balance and avoid extremes, which provides stability. However, this compromising approach may prevent you from achieving the full potential of either high performance or deep team connection."
+    };
+
+    // Initialize
+    function init() {
+      generateGrid();
+      lucide.createIcons();
+      
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              { get: () => cfg.background_color || defaultConfig.background_color, set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+              { get: () => cfg.primary_color || defaultConfig.primary_color, set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+              { get: () => cfg.text_color || defaultConfig.text_color, set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+              { get: () => cfg.secondary_color || defaultConfig.secondary_color, set: (v) => { cfg.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } },
+              { get: () => cfg.accent_color || defaultConfig.accent_color, set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['app_title', cfg.app_title || defaultConfig.app_title],
+            ['restaurant_name', cfg.restaurant_name || defaultConfig.restaurant_name]
+          ])
+        });
+      }
+    }
+
+    function applyConfig() {
+      const body = document.body;
+      body.style.backgroundColor = config.background_color;
+      
+      document.getElementById('main-title').innerHTML = config.app_title.replace('Grid', 'Grid<br><span style="color: ' + config.primary_color + '">');
+      document.getElementById('restaurant-label').textContent = config.restaurant_name;
+      
+      document.querySelectorAll('.gradient-yellow').forEach(el => {
+        el.style.background = `linear-gradient(135deg, ${config.primary_color}99 0%, ${config.primary_color} 100%)`;
+      });
+      
+      document.querySelectorAll('.text-black').forEach(el => {
+        el.style.color = config.secondary_color;
+      });
+      
+      document.querySelectorAll('.text-gray-600, .text-gray-500').forEach(el => {
+        el.style.color = config.text_color;
+      });
+      
+      const marker = document.getElementById('marker');
+      if (marker) {
+        marker.style.backgroundColor = config.secondary_color;
+        marker.style.borderColor = config.primary_color;
+      }
+    }
+
+    function generateGrid() {
+      const container = document.querySelector('#grid-container .grid');
+      container.innerHTML = '';
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+          const cell = document.createElement('div');
+          cell.className = 'grid-cell';
+          container.appendChild(cell);
+        }
+      }
+    }
+
+    function startSimulation() {
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('simulation-screen').classList.remove('hidden');
+      loadScenario(0);
+    }
+
+    function loadScenario(index) {
+      const scenario = scenarios[index];
+      document.getElementById('scenario-num').textContent = index + 1;
+      document.getElementById('scenario-title').textContent = scenario.title;
+      document.getElementById('scenario-description').textContent = scenario.description;
+      document.getElementById('choice-a-text').textContent = scenario.choiceA.text;
+      document.getElementById('choice-a-desc').textContent = scenario.choiceA.desc;
+      document.getElementById('choice-b-text').textContent = scenario.choiceB.text;
+      document.getElementById('choice-b-desc').textContent = scenario.choiceB.desc;
+    }
+
+    function makeChoice(choice) {
+      const scenario = scenarios[currentScenario];
+      const selected = choice === 'A' ? scenario.choiceA : scenario.choiceB;
+      
+      // Update position
+      position.x = Math.max(1, Math.min(9, position.x + selected.move.x));
+      position.y = Math.max(1, Math.min(9, position.y + selected.move.y));
+      
+      // Update metrics
+      profit = Math.max(0, Math.min(100, profit + selected.profitDelta));
+      retention = Math.max(0, Math.min(100, retention + selected.retentionDelta));
+      
+      // Record history
+      history.push({
+        scenario: scenario.title,
+        choice: selected.text,
+        position: { ...position }
+      });
+      
+      // Update UI
+      updateMarker();
+      updateMetrics();
+      updateHistory();
+      updateCurrentStyle();
+      
+      // Next scenario or results
+      currentScenario++;
+      if (currentScenario < scenarios.length) {
+        setTimeout(() => loadScenario(currentScenario), 300);
+      } else {
+        setTimeout(showResults, 500);
+      }
+    }
+
+    function updateMarker() {
+      const marker = document.getElementById('marker');
+      const percentX = ((position.x - 1) / 8) * 100;
+      const percentY = ((9 - position.y) / 8) * 100;
+      marker.style.left = `calc(${percentX}% - 12px)`;
+      marker.style.top = `calc(${percentY}% - 12px)`;
+      
+      document.getElementById('pos-x').textContent = position.x;
+      document.getElementById('pos-y').textContent = position.y;
+    }
+
+    function updateMetrics() {
+      document.getElementById('profit-bar').style.width = `${profit}%`;
+      document.getElementById('profit-value').textContent = profit;
+      document.getElementById('retention-bar').style.width = `${retention}%`;
+      document.getElementById('retention-value').textContent = retention;
+    }
+
+    function updateHistory() {
+      const historyEl = document.getElementById('history');
+      historyEl.innerHTML = history.map((h, i) => `
+        <div class="flex items-center gap-2 py-2 border-b border-gray-200 last:border-0">
+          <span class="w-5 h-5 rounded-full bg-primary text-black text-xs flex items-center justify-center font-bold">${i + 1}</span>
+          <span class="text-gray-700 truncate">${h.choice}</span>
+        </div>
+      `).join('');
+    }
+
+    function getCurrentStyle() {
+      for (const [name, bounds] of Object.entries(styles)) {
+        if (position.x >= bounds.minX && position.x <= bounds.maxX &&
+            position.y >= bounds.minY && position.y <= bounds.maxY) {
+          return name;
+        }
+      }
+      return 'Middle-of-the-Road';
+    }
+
+    function updateCurrentStyle() {
+      document.getElementById('current-style').textContent = getCurrentStyle();
+    }
+
+    function showResults() {
+      document.getElementById('simulation-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+      
+      const style = getCurrentStyle();
+      document.getElementById('result-style').textContent = style;
+      document.getElementById('result-description').textContent = styleDescriptions[style];
+      document.getElementById('final-x').textContent = position.x;
+      document.getElementById('final-y').textContent = position.y;
+      document.getElementById('final-profit').textContent = profit;
+      document.getElementById('final-retention').textContent = retention;
+      
+      lucide.createIcons();
+    }
+
+    function restartSimulation() {
+      currentScenario = 0;
+      position = { x: 5, y: 5 };
+      profit = 60;
+      retention = 60;
+      history = [];
+      
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('welcome-screen').classList.remove('hidden');
+      
+      updateMarker();
+      updateMetrics();
+      document.getElementById('history').innerHTML = '<p class="text-gray-400 italic">Your choices will appear here...</p>';
+      updateCurrentStyle();
+    }
+
+    // Initialize on load
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9db3938086375400',t:'MTc3MzMyNjY1OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
